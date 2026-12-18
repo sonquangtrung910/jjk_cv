@@ -1,0 +1,12 @@
+.DS_Store
+__pycache__/
+*.pyc
+/output/
+.env
+.env.*
+node_modules/
+*.log
+/assets/an-gioi.png
+/assets/techniques.png
+/docs/*
+!/docs/vo-han.png
