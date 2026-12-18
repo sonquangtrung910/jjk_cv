@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs><path id="a" d="M32 1C33 14 36 21 41 23Q36 26 32 31Q28 26 23 23C28 21 31 14 32 1ZM36 5Q57 7 59 28Q53 14 39 13Z"/></defs>
+  <g fill="#fff9ec">
+    <use href="#a"/><use href="#a" transform="rotate(90 32 32)"/><use href="#a" transform="rotate(180 32 32)"/><use href="#a" transform="rotate(270 32 32)"/>
+    <path d="M15 15 27 21 21 27ZM49 15 43 27 37 21ZM49 49 37 43 43 37ZM15 49 21 37 27 43Z"/>
+  </g>
+  <path fill="#f34746" d="M32 24 40 32 32 40 24 32Z"/>
+</svg>

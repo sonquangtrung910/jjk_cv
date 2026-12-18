@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050507">
+  <title>Ấn Giới · Thi triển thuật thức</title>
+  <link rel="icon" href="assets/seal.svg">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body data-mode="home">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M7 13V6a1.5 1.5 0 0 1 3 0v5-8a1.5 1.5 0 0 1 3 0v8-6.5a1.5 1.5 0 0 1 3 0V12 7a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-12.7 4L2 12a1.6 1.6 0 0 1 2.6-1.8L7 13Z"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 5-3q1-.5 1 1v8q0 1.5-1 1l-5-3"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.5 3q.2-1 1.3-1h2.4q1.1 0 1.3 1l.4 1.7 1.9 1.1 1.7-.5q.9-.3 1.4.5l1.3 2.3q.6 1-.1 1.7L20 11v2l1.1 1.2q.7.7.1 1.7l-1.3 2.3q-.5.8-1.4.5l-1.7-.5-1.9 1.1-.4 1.7q-.2 1-1.3 1h-2.4q-1.1 0-1.3-1l-.4-1.7-1.9-1.1-1.7.5q-.9.3-1.4-.5l-1.3-2.3q-.6-1 .1-1.7L4 13v-2L2.9 9.8q-.7-.7-.1-1.7l1.3-2.3q.5-.8 1.4-.5l1.7.5 1.9-1.1Z"/><circle cx="12" cy="12" r="3.6"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+    <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4m11-5v5h5m0 6h-5v5M4 15h5v5"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 4v15c3 0 7 0 10 2 3-2 7-2 10-2V4c-3 0-7 0-10 2Zm0 0v15"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4.7q0-1.5 1.4-.8l12 7.2q1.2.9 0 1.8l-12 7.2Q6 20.8 6 19.3Z"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 10-13h-8Z"/></symbol>
+    <symbol id="i-hide" viewBox="0 0 24 24"><path d="M2 12q10-15 20 0-10 15-20 0Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-off" viewBox="0 0 24 24"><path d="M3 3l18 18M9 5q7-2 13 7l-3 3.8M6 6.5Q4 8 2 12q6 10 14.5 6.5M9 9q-2 7 6 6"/></symbol>
+  </svg>
+  <div class="scene" aria-hidden="true">
+    <div class="art"></div>
+    <div class="embers"></div>
+    <video muted playsinline></video>
+    <canvas id="cosmos"></canvas>
+    <canvas id="person"></canvas>
+    <div class="veil"></div>
+    <canvas id="fx"></canvas>
+    <canvas id="aura"></canvas>
+    <canvas id="rim"></canvas>
+    <canvas id="skeleton"></canvas>
+  </div>
+  <header>
+    <div class="identity"><span>ẤN GIỚI</span></div>
+    <div class="tools">
+      <button id="tuneBtn" class="textbtn" aria-label="Hiệu chỉnh tay" title="Hiệu chỉnh tay (T)"><svg><use href="#i-hand"/></svg><span>Hiệu chỉnh tay</span></button>
+      <button id="hideBtn" class="textbtn" title="Ẩn giao diện (H) · Nhấn H hoặc chạm để hiện lại" aria-label="Ẩn giao diện" aria-keyshortcuts="h"><svg><use href="#i-off"/></svg><span>Ẩn giao diện</span></button>
+      <button id="guideBtn" class="textbtn" title="Hướng dẫn (G)" aria-label="Hướng dẫn"><svg><use href="#i-book"/></svg><span>Hướng dẫn</span></button>
+      <i></i>
+      <button id="settingsBtn" class="round" aria-label="Cài đặt" title="Cài đặt"><svg><use href="#i-settings"/></svg></button>
+      <button id="fullBtn" class="round" aria-label="Toàn màn hình" title="Toàn màn hình (F)"><svg><use href="#i-expand"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <div id="intro">
+      <h1>Triển Khai Lãnh Địa</h1>
+      <p id="prompt">Hai tay mở Song Cực. Bắt chéo ngón trỏ và giữa một tay để mở Vô Hạn.</p>
+      <div class="actions">
+        <button id="startBtn" class="pill primary"><svg><use href="#i-camera"/></svg><span>Bật camera</span></button>
+        <button id="tryBtn" class="pill"><svg><use href="#i-play"/></svg>Xem thử V2</button>
+      </div>
+    </div>
+    <div class="stageControls">
+      <button id="exitBtn" title="Thoát" class="pill small"><svg><use href="#i-x"/></svg><span>Thoát xem thử</span></button>
+      <button id="powerBtn" class="pill small" title="Đóng lãnh địa (1)" aria-label="Đóng lãnh địa" hidden><span>V1 · Song Cực</span><svg><use href="#i-x"/></svg></button>
+      <div id="status"><b></b><span id="handCount"></span><span id="stats"></span></div>
+      <button class="pill small" id="jointsBtn" aria-label="Khớp tay" aria-pressed="true" title="Bật hoặc tắt mô hình tay (J)"><svg><use href="#i-hand"/></svg><span>Ẩn khớp tay</span></button>
+    </div>
+    <aside id="liveCoach" aria-label="Mức khớp tư thế">
+      <div class="coachHead">Độ khớp tư thế<button id="autoCoach" title="Chọn cử chỉ theo tư thế hiện tại">Tự động</button></div>
+      <div id="liveScores" class="scores"></div>
+      <div id="liveTip" class="correction"></div>
+    </aside>
+    <div id="cue">
+      <h2 id="castTitle" aria-live="polite"></h2>
+      <div id="hint"><span></span><div class="track"><div></div></div></div>
+      <button class="pill primary small" id="fireBtn"><svg><use href="#i-bolt"/></svg><span>Bắn cầu</span><kbd>2</kbd></button>
+    </div>
+    <nav aria-label="Thi triển nhanh"></nav>
+  </main>
+  <button id="showBtn" aria-label="Hiện giao diện" aria-keyshortcuts="h"><span><svg><use href="#i-hide"/></svg>Hiện giao diện <kbd>H</kbd></span></button>
+  <div id="notice" role="status" hidden></div>
+  <dialog id="guide">
+    <div class="dialogTop">
+      <h2>Sổ tay thuật thức</h2>
+      <button class="round close" aria-label="Đóng"><svg><use href="#i-x"/></svg></button>
+    </div>
+    <p>Giữ trọn bàn tay và cổ tay trong hình. Nhấn 1 hoặc 4 để đổi lãnh địa. Mỗi lãnh địa cường hóa ba chiêu.</p>
+    <div id="moves"></div>
+    <div class="shortcuts"><kbd>C</kbd> Camera <kbd>T</kbd> Hiệu chỉnh <kbd>J</kbd> Khớp tay <kbd>X</kbd> Hủy chiêu <kbd>H</kbd> Ẩn / hiện <kbd>F</kbd> Toàn màn hình <kbd>1</kbd> V1 <kbd>4</kbd> V2</div>
+    <p class="note">Hình ảnh được xử lý trên máy. Không ghi hình hay dùng micro. Chiêu bắn có ánh sáng toàn màn hình. Bật “Giảm chớp sáng” trong Cài đặt để làm dịu hiệu ứng.</p>
+  </dialog>
+  <dialog id="tune" aria-labelledby="tuneTitle">
+    <div class="dialogTop">
+      <h2 id="tuneTitle">Hiệu chỉnh tay</h2>
+      <button class="round close" aria-label="Đóng"><svg><use href="#i-x"/></svg></button>
+    </div>
+    <div class="studio">
+      <div>
+        <div class="monitor">
+          <video id="mirror" muted playsinline></video>
+          <canvas id="model"></canvas>
+          <div id="standby"><svg><use href="#i-hand"/></svg><button id="previewHands" class="pill small">Xem tay trực tiếp</button></div>
+          <span id="signal">Camera tắt</span>
+        </div>
+        <div class="previewControls">
+          <span><i></i> Cái và giữa <i class="warn"></i> Cần chỉnh</span>
+          <label><input type="checkbox" id="bonesOnly" checked> Chỉ xem khớp</label>
+        </div>
+        <div id="fingerTip" class="correction"></div>
+        <div id="readout" role="status"></div>
+        <progress id="measure" max="1" value="0"></progress>
+      </div>
+      <div class="training">
+        <div class="coachHead">Độ khớp tư thế <span>Chọn cử chỉ để sửa</span></div>
+        <div id="samples" class="scores"></div>
+        <p id="lesson"></p>
+        <div class="practice">
+          <button id="record" class="pill primary small">Lấy mẫu</button>
+          <button id="testPose" class="pill small">Thử nhận diện</button>
+        </div>
+        <button id="erase" hidden>Xóa mẫu này</button>
+      </div>
+    </div>
+    <label class="setting">Chặn Kính Trận khi dùng camera<input id="focusOnly" type="checkbox" role="switch"></label>
+    <div class="tuneFooter">
+      <p class="note" id="storageNote">% so với mẫu tư thế. Cú búng còn cần tốc độ. Chỉ lưu số đo trên máy.</p>
+      <button id="applyProfile" class="pill primary small">Lưu và đóng</button>
+    </div>
+  </dialog>
+  <dialog id="settings">
+    <div class="dialogTop">
+      <h2>Cài đặt</h2>
+      <button class="round close" aria-label="Đóng"><svg><use href="#i-x"/></svg></button>
+    </div>
+    <fieldset><legend>Chất lượng hiệu ứng</legend>
+      <div class="segments">
+        <label><input type="radio" name="quality" value="eco">Tiết kiệm</label>
+        <label><input type="radio" name="quality" value="auto" checked>Tự động</label>
+        <label><input type="radio" name="quality" value="high">Cao</label>
+      </div>
+      <p id="profile"></p>
+    </fieldset>
+    <label class="setting">Hiện người trong V2<input id="showPerson" type="checkbox" role="switch" checked></label>
+    <label class="setting">Hiện hình camera ngoài V2<input id="showVideo" type="checkbox" role="switch"></label>
+    <label class="setting">Hiện điểm và gợi ý cử chỉ<input id="showCoach" type="checkbox" role="switch"></label>
+    <label class="setting">Hiện khớp tay<input id="showHands" type="checkbox" role="switch"></label>
+    <button class="pill small" id="settingsTune"><svg><use href="#i-hand"/></svg>Hiệu chỉnh tay</button>
+    <label class="setting">Hiện FPS và độ trễ nhận diện<input id="showStats" type="checkbox" role="switch"></label>
+    <label class="setting">Giảm chớp sáng và chuyển động<input id="reduced" type="checkbox" role="switch"></label>
+    <label class="setting">Âm thanh thuật thức<input id="sound" type="checkbox" role="switch"></label>
+  </dialog>
+  <dialog id="failure">
+    <div class="dialogTop"><h2>Chưa bật được camera</h2><button class="round close" aria-label="Đóng"><svg><use href="#i-x"/></svg></button></div>
+    <p></p>
+    <div class="actions"><button id="retry" class="pill primary">Thử lại</button><button id="fallback" class="pill">Xem thử</button></div>
+  </dialog>
+</body>
+</html>
