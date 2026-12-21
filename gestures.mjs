@@ -1,4 +1,4 @@
-import { voidPose } from './void-pose.mjs'
+import { voidPose, captureVoid } from './void-pose.mjs'
 import { describe, distance, midpoint, clamp, smoothPoint } from './geometry.mjs'
 import { classifyPair, contactMatches, snapRelease } from './personal.mjs'
 // Distances are measured in palm lengths; times are monotonic milliseconds.
@@ -46,20 +46,25 @@ export class Gestures {
   }
 
   reset() {
+    this.dual=false;
+    this.points=null;
     this.charged = this.novaCharged = false;
     this.point = this.track = this.latch = null;
-    this.lastSeen = this.readyAt = this.singleAfter = -Infinity;
+    this.lastSeen = this.readyAt = this.singleAfter = this.voidAfter = -Infinity;
     this.clearMotion();
   }
 
   clearMotion() {
     this.pinch = this.hold = null;
     this.thrust = [];
+    this.both=null;
   }
 
   // Keyboard and camera casts share the same charge, cooldown and latch.
   sync(event, nowMs, point = this.point) {
     this.clearMotion();
+    this.dual=false;
+    this.points=null;
     this.point = point;
     this.charged = event === 'summon';
     this.novaCharged = event === 'nova';
@@ -71,7 +76,7 @@ export class Gestures {
 
   report(candidate = null, progress = 0, event = null) {
     return { event, candidate, progress, charged: this.charged, novaCharged: this.novaCharged,
-      point: this.point };
+      point: this.point, points:this.points };
   }
 
   cast(event, now) {
@@ -79,14 +84,14 @@ export class Gestures {
     return this.report(event, 1, event);
   }
 
-  snap(hand, now) {
+  snap(hand, now, state=this) {
     const { size, gap, middle } = hand;
-    let p = this.pinch;
-    if (p && now - p.last > GRACE) p = this.pinch = null;
+    let p = state.pinch;
+    if (p && now - p.last > GRACE) p = state.pinch = null;
     const model = this.profile.snap;
     const contact = contactMatches(model,hand);
     if (contact) {
-      if (!p) p = this.pinch = { start: now, size, gap, middle };
+      if (!p) p = state.pinch = { start: now, size, gap, middle };
       p.last = now;
       p.confirm = null;
       p.gap = Math.min(gap, p.gap);
@@ -98,13 +103,13 @@ export class Gestures {
       if (model) {
         const dt = now-p.last;
         if (Math.abs(size/p.size-1) > .45) {
-          this.pinch = null;
+          state.pinch = null;
           return false;
         }
         const valid = p.last-p.start >= 60 && snapRelease(model,p,hand,forward);
         // Time the release at its first frame, even on a 15 FPS camera.
         if (valid && p.confirm != null && now-p.confirm <= 105) return true;
-        if (dt > model.window) this.pinch = null;
+        if (dt > model.window) state.pinch = null;
         else p.confirm = valid ? now : null;
         return false;
       }
@@ -112,9 +117,75 @@ export class Gestures {
       const opened = gap > (forward ? 0.46 : 0.56) && gap - p.gap > 0.26;
       const curled = p.middle - middle > 0.30 && gap > 0.34 && gap - p.gap > 0.16;
       if (p.last - p.start >= 35 && fast && (opened || curled)) return true;
-      if (!fast) this.pinch = null;
+      if (!fast) state.pinch = null;
     }
     return false;
+  }
+
+  // Track each palm independently in mirrored screen order. Both releases
+  // must follow overlapping contact and arrive within a short time window.
+  wideHands(hands,now,aspect) {
+    const [a,b]=hands;
+    const span=b && Math.abs(a.center.x-b.center.x)*aspect/((a.size+b.size)/2);
+    const threshold=this.dual && this.charged ? 1.25 : this.profile.nova ? 3.6 : 3.1;
+    if (!b || span<threshold || this.charged && !this.dual) {
+      this.both=null;
+      if (this.dual && this.charged) return this.report();
+      this.points=null;
+      return null;
+    }
+    if (a.center.x>b.center.x) hands.reverse();
+    const palms=hands.every(h=>h.open);
+    const points=hands.map(h=>palms && !this.charged ? h.center : h.aim);
+    this.lastSeen=now;
+    this.point=midpoint(...points);
+    this.points=points;
+    this.track=this.pinch=this.hold=null;
+    this.singleAfter=now+360;
+    if (this.dual && this.latch?.name==='shield' && palms) {
+      this.latch.last=now;
+      return this.report();
+    }
+    if (now<this.readyAt) return this.report();
+    const cast=event=>{
+      this.sync(event,now);
+      this.dual=true;
+      this.points=points;
+      return this.report(event,1,event);
+    };
+    const state=this.both ??= {sides:[{},{}]};
+    if (hands.some(h=>voidPose(h,aspect))) {
+      this.both=null;
+      return this.report();
+    }
+    if (hands.every(h=>contactMatches(this.profile.snap,h))) {
+      if (!state.armed || state.sides.some(s=>s.released!=null)) state.sides=[{},{}];
+      state.armed=true;
+      state.since=null;
+    }
+    if (state.armed) {
+      for (const [i,side] of state.sides.entries()) {
+        if (side.released==null && this.snap(hands[i],now,side)) side.released=now;
+        if (now-side.released>240 || !side.pinch) {
+          this.both=null;
+          return this.report();
+        }
+      }
+      const event=this.charged?'fire':'summon';
+      if (state.sides.every(s=>s.released!=null)) return cast(event);
+      return this.report(event,.65);
+    }
+    if (!this.charged && !this.focus && palms) {
+      if (this.latch?.name==='shield') {
+        this.latch.last=now;
+        return this.report();
+      }
+      state.since ??= now;
+      const progress=(now-state.since)/HOLD.shield;
+      return progress>=1 ? cast('shield') : this.report('shield',progress);
+    }
+    state.since=null;
+    return this.report();
   }
 
   followNova([a, b], now, aspect) {
@@ -161,9 +232,12 @@ export class Gestures {
     if (this.hold && now - this.hold.last > GRACE) this.hold = null;
     const visible = hands.map(lm => describe(lm, aspect)).filter(Boolean);
     if (this.novaCharged) return this.followNova(visible, now, aspect);
+    const wide=this.wideHands(visible,now,aspect);
+    if (wide) return wide;
+    if (!this.charged && visible.length<2 && !silhouette && now<this.singleAfter) return this.pending();
     // Allow a hand to disappear briefly during a two-hand transition without
     // reinterpreting the remaining fingers as a one-hand pose.
-    const personal = this.profile.snap || this.profile.domain || this.profile.nova;
+    const personal = this.profile.void || this.profile.snap || this.profile.domain || this.profile.nova;
     if (this.profile.snap && (visible.length !== 1 || silhouette)) this.pinch = null;
     if (personal && this.charged && (visible.length !== 1 || silhouette)) return this.report();
     if (personal && !this.charged) {
@@ -197,8 +271,15 @@ export class Gestures {
         distance(a.center, this.track.center, aspect)) [a, b] = [b, a];
     // A new seal must cancel a partially armed snap before the raised
     // middle finger is interpreted as a release, including while charged.
-    const singleSeal = !b && !silhouette && voidPose(a, aspect);
-    if (singleSeal) this.pinch = null;
+    const model = this.profile.void;
+    const one = !b && !silhouette;
+    const sealLike = one && (voidPose(a,aspect) || (model && captureVoid(a,aspect)));
+    // A seal-like release must not fire a snap, even if it misses the
+    // personal template. Require a fresh hold after thumb contact.
+    if (model && (this.pinch || a.gap<.48)) this.voidAfter=now+320;
+    if (sealLike) this.pinch=null;
+    const singleSeal = sealLike && now>=this.voidAfter && (!model || voidPose(a,aspect,model));
+    if (model && !singleSeal && this.hold?.name==='void') this.hold=null;
     const pose = paired ? classifyPair(this.profile,a,b,aspect,pairPose(a,b,aspect))
       : this.charged ? null
       : singleSeal ? 'void'
@@ -222,7 +303,7 @@ export class Gestures {
     // delay a cast for a few frames, but cannot complete a cast on their own.
     if (pose && pose === this.latch?.name) this.latch.last = now;
     if (now < this.readyAt || this.latch?.name === pose) return this.report();
-    if (!paired && !singleSeal) {
+    if (!paired && !sealLike) {
       if (this.snap(a, now)) return this.cast(this.charged ? 'fire' : 'summon', now);
       if (this.pinch) {
         this.hold = null;

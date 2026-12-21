@@ -1,5 +1,6 @@
 // Features are ratios to palm length. No coordinates, images or timestamps
 // survive a session. Median templates give each repetition equal weight.
+import { captureVoid, voidDistance } from './void-pose.mjs'
 import { describe, distance } from './geometry.mjs'
 
 const median = values => {
@@ -21,6 +22,7 @@ export function pairShape(a,b,aspect) {
 }
 
 export function difference(shape, sample, kind) {
+  if (kind==='void') return voidDistance(shape,sample)
   const ratios = shape.map((n,i) => Math.abs(n-sample[i])/widths[kind][i])
   // Limit the worst feature as well as the combined deviation.
   return Math.max(Math.max(...ratios)/1.45, Math.hypot(...ratios)/2.1)
@@ -67,7 +69,7 @@ export function snapRelease(model, pinch, hand, forward) {
 export function readProfile(raw) {
   const result = {}
   const vector = v => Array.isArray(v) && v.length === 6 && v.every(n => Number.isFinite(n) && n>=0 && n<10)
-  for (const kind of ['domain','nova']) if (vector(raw?.[kind])) result[kind]=raw[kind]
+  for (const kind of ['domain','nova','void']) if (vector(raw?.[kind])) result[kind]=raw[kind]
   const s = raw?.snap
   if (vector(s?.shape) && Number.isFinite(s.delta) && s.delta >= .19 && s.delta <= .55 &&
       Number.isFinite(s.curl) && s.curl >= 0 && s.curl <= .5 &&
@@ -122,6 +124,8 @@ export class Capture {
   update(hands,time,aspect,seal=null) {
     if (this.result) return this.status('Đã đủ mẫu')
     const snap = this.kind === 'snap'
+    const v2 = this.kind === 'void'
+    const single = snap || v2
     const visible = hands.map(h=>describe(h,aspect)).filter(Boolean)
     const [a,b]=visible
     if (time-this.last>160) { this.restart(); this.restSince=null }
@@ -134,21 +138,24 @@ export class Capture {
       this.rest=false
       this.restSince=null
     }
-    if (visible.length !== (snap?1:2) || (snap && seal))
-      return this.reject(snap ? 'Đưa một bàn tay vào khung hình.' : 'Cần thấy cả hai tay. Tách nhẹ hai cổ tay.')
+    if (visible.length !== (single?1:2) || (single && seal))
+      return this.reject(single ? 'Đưa một bàn tay vào khung hình.' : 'Cần thấy cả hai tay. Tách nhẹ hai cổ tay.')
     if (visible.some(h=>h.size < .057 || [0,4,8,12,16,20].some(i=>{
       const p=h.lm[i]
       return p.x<0 || p.y<0 || p.x>1 || p.y>1
     }))) return this.reject('Giữ trọn bàn tay trong hình, cách camera vừa phải.')
     if (snap && this.armed) return this.observeRelease(a,time)
-    const shape=snap ? snapShape(a) : pairShape(a,b,aspect)
+    const shape=v2 ? captureVoid(a,aspect) : snap ? snapShape(a) : pairShape(a,b,aspect)
+    if (!shape) return this.reject('Bắt chéo ngón trỏ và giữa, tách ngón cái, gập áp út và út.')
+    if (v2 && this.frames.length && distance(a.center,this.frames[0].center,aspect)>.65*a.size)
+      return this.reject('Giữ cổ tay yên khi kết ấn V2.')
     if (snap && !plausiblePinch(a)) return this.reject('Chạm ngón cái vào ngón giữa, hơi nghiêng bàn tay.')
-    if (!snap && !eligible(this.kind,a,b,shape)) return this.reject(this.kind==='domain' ?
+    if (!single && !eligible(this.kind,a,b,shape)) return this.reject(this.kind==='domain' ?
       'Chụm hai đầu ngón trỏ hướng lên. Gập các ngón còn lại.' :
       'Khum hai bàn tay gần nhau, giữ các ngón hơi mở.')
     if (this.frames.length && difference(shape,this.frames[0].shape,this.kind)>.85)
       return this.reject('Giữ tay ổn định ở cùng một góc.')
-    this.frames.push({shape,time})
+    this.frames.push({shape,time,center:a.center})
     const fraction=Math.min(1,(time-this.frames[0].time)/(snap?135:720))
     if (fraction<1 || this.frames.length<(snap?3:8))
       return this.status('Giữ yên…',fraction*(snap ? .55 : .95))

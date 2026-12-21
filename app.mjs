@@ -19,12 +19,12 @@ const spells = [
   {
     id: 'summon', name: 'Hắc Thiểm', power: 'Xích Lôi', blue: 'Lam Lôi',
     hint: 'Búng tay để tụ cầu. Búng lần nữa về phía camera để bắn.',
-    guide: 'Chạm đầu ngón cái và ngón giữa khoảng 0,15 giây rồi búng nhanh. Đợi nửa giây. Chạm lại và búng về phía camera để bắn. Phím 2 cũng thực hiện hai bước này.'
+    guide: 'Chạm đầu ngón cái và ngón giữa khoảng 0,15 giây rồi búng nhanh. Đợi nửa giây. Chạm lại và búng về phía camera để bắn. Dang hai tay và búng đồng thời để tạo hai cầu. Búng cả hai lần nữa để bắn.'
   },
   {
     id: 'shield', name: 'Kính Trận', power: 'Huyền Giáp', blue: 'Tinh Giáp',
     hint: 'Xòe một bàn tay về phía camera để dựng lá chắn.',
-    guide: 'Hướng một lòng bàn tay về camera, xòe rộng năm ngón và giữ 0,6 giây. Di chuyển tay để dẫn lá chắn.'
+    guide: 'Hướng một lòng bàn tay về camera, xòe rộng năm ngón và giữ 0,6 giây. Dang rộng và xòe cả hai tay để tạo hai lá chắn.'
   },
   {
     id: 'void', name: 'Vô Hạn', cast: 'Lãnh Địa · Vô Hạn',
@@ -53,7 +53,7 @@ const gestures = new Gestures(savedHands.profile, savedHands.focus)
 const audio = new Sound()
 const camera = new Camera($('video'), budget, onHands, failCamera)
 const preferences = { quality: 'auto', reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
-                      showHands: true, showVideo: false, showPerson: true, showCoach: true, sound: false, showStats: false }
+                      showHands: true, showVideo: true, showPerson: true, showCoach: true, sound: false, showStats: false }
 try { Object.assign(preferences, JSON.parse(localStorage.getItem('an-gioi-v1'))) } catch {}
 // Legacy installations could have audio on and the skeleton off.
 if (!preferences.coachVersion) {
@@ -61,12 +61,17 @@ if (!preferences.coachVersion) {
   preferences.showHands = true
   preferences.coachVersion = 1
 }
+// Restore video for profiles created when the default was joints only.
+if (!preferences.videoVersion) {
+  preferences.showVideo = preferences.showPerson = true
+  preferences.videoVersion = 1
+}
 const save = () => {
   try { localStorage.setItem('an-gioi-v1', JSON.stringify(preferences)) } catch {}
 }
 
 let mode = 'home', selected = 0, active = null, ends = 0, loading = false
-let point = null, feedback = null, lastStat = 0, frameId, quality, lastHandCount = 0
+let second=null, point = null, feedback = null, lastStat = 0, frameId, quality, lastHandCount = 0
 let noticeTimer, revealTimer, powered = false, openedAt = -Infinity
 const releases = { summon: 'fire', nova: 'beam' }
 const isOpen = () => !!$('dialog[open]')
@@ -204,7 +209,8 @@ function hint() {
   const candidate = feedback?.candidate
   const progress = candidate && !feedback.event
   let text = ''
-  if (progress) text = instructions[candidate]
+  if (progress) text = instructions[candidate] + (feedback.points?' · Hai tay':'')
+  else if (active==='summon' && second) text='Búng đồng thời hai tay để bắn cả hai cầu'
   else if (active === 'summon') text = mode === 'live' ? 'Búng lần nữa về phía camera để bắn' : 'Di chuyển chuột để dẫn cầu'
   else if (active === 'nova') text = mode === 'live' ? 'Đẩy nhanh hai tay về camera hoặc tách tay để bắn' : 'Di chuyển chuột để dẫn cầu · Nhấn 5 để bắn'
   else if (powered && (active === powered || !active)) text = mode === 'demo' ? 'Nhấn 2, 3 hoặc 5 để thử chiêu' : ''
@@ -233,10 +239,12 @@ function cast(event, now, byHand = false) {
   if (powered==='void' && !ultimate) cosmos.pulse(now)
   choose(actionIndex(event))
   if (!byHand) {
+    if (event!=='fire') second=null
     feedback = null
     gestures.sync(event, now)
   }
   active = event
+  body.classList.toggle('twins',event==='domain')
   ends = now + (event==='void' ? 3200 : durations[event])
   body.classList.toggle('charged', Boolean(releases[event]))
   body.classList.toggle('flare', event === 'fire')
@@ -244,23 +252,24 @@ function cast(event, now, byHand = false) {
   $('#fireBtn span').textContent = event === 'nova' ? 'Bắn Nhật Thực' : 'Bắn cầu'
   $('#fireBtn kbd').textContent = event === 'nova' ? '5' : '2'
   const boosted = Boolean(powered) && !ultimate
-  if (event!=='void') fx.cast(event, point, now, boosted, powered==='void')
+  if (event!=='void') fx.cast(event, point, now, boosted, powered==='void',second)
   audio.play(event, boosted)
   const spell = spells[selected]
   $('#castTitle').textContent = (event === 'fire' || event === 'beam') ? '' :
     boosted ? skillName(spell) : (spell.cast || spell.name)
+  if (second && ['summon','shield'].includes(event)) $('#castTitle').textContent+=' ×2'
   hint()
   schedule()
 }
 function clearCast(reset = false) {
-  active = feedback = null
+  active = feedback = second = null
   if (reset) {
     audio.stop()
     gestures.reset()
     point = null
   }
   fx.reset()
-  body.classList.remove('charged', 'flare', 'beam')
+  body.classList.remove('charged', 'flare', 'beam','twins')
   $('#castTitle').textContent = ''
   hint()
 }
@@ -301,9 +310,13 @@ function onHands(hands, time, aspect, latency, seal) {
   feedback = gestures.update(hands, time, aspect, seal)
   if (preferences.showHands || preferences.showCoach) {
     const marks = preferences.showCoach && !body.classList.contains('clean') ? coach.update(hands,aspect,gestures.profile,time,pinned,feedback.event) : null
-    if (preferences.showHands) drawHands(skeleton,hands,aspect,false,marks)
+    const dual=feedback.points && !pinned
+    if (dual && preferences.showCoach) $('#liveTip').textContent=feedback.charged ?
+      'Búng cả hai tay để bắn.' : 'Búng hai tay để tụ cầu hoặc xòe hai tay để dựng khiên.'
+    if (preferences.showHands) drawHands(skeleton,hands,aspect,false,dual?null:marks)
   }
-  point = cropPoint(feedback.point, aspect, innerWidth / innerHeight)
+  point = cropPoint(feedback.points?.[0] ?? feedback.point, aspect, innerWidth / innerHeight)
+  second = cropPoint(feedback.points?.[1],aspect,innerWidth/innerHeight)
   if (feedback.event) return cast(feedback.event, performance.now(), true)
   if (active === 'nova' && !feedback.novaCharged) {
     clearCast()
@@ -373,7 +386,7 @@ function loop(time) {
       clearCast()
       if (mode === 'demo' && !powered) changeMode('home')
     } else if (active && active!=='void') {
-      fx.draw(time, point, quality, preferences.reduced)
+      fx.draw(time, point, quality, preferences.reduced,second)
     }
   }
   schedule()
@@ -458,6 +471,13 @@ document.onkeydown = e => {
   if (/^[1-5]$/.test(key)) manual(+key - 1)
   else if (key === 't') tune()
   else if (key === 'j') toggleHands()
+  else if (key === 'v' && mode==='live') {
+    const field=powered==='void'?'showPerson':'showVideo'
+    preferences[field]=!preferences[field]
+    refreshSettings()
+    updatePortrait()
+    save()
+  }
   else if (key === 'g') $('#guide').showModal()
   else if (key === 'c') start()
   else if (key === 'h') hide()

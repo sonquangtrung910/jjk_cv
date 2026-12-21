@@ -32,6 +32,8 @@ Hạ tay sau khi mở. Để đóng, kết lại cùng ấn hoặc nhấn lại 
 | **3** | **Kính Trận** · Xòe một lòng bàn tay hướng về camera 0,6 giây. Di chuyển tay để dẫn lá chắn. | Huyền Giáp | Tinh Giáp |
 | **5** | **Nhật Thực** · Khum hai tay như ôm bóng trong 0,5 giây. Khi cầu sáng, đẩy nhanh hai tay về phía camera hoặc tách nhanh sang hai bên. | Hắc Nhật | Thiên Quang |
 
+**Chiêu đôi** — Dang hai tay sang hai bên, cách nhau khoảng bốn bề ngang bàn tay. Chạm ngón cái với ngón giữa ở cả hai tay, giữ 0,15 giây rồi búng đồng thời để tạo hai cầu Hắc Thiểm. Búng cả hai lần nữa để bắn. Xòe hai lòng bàn tay giữ 0,6 giây để tạo hai Kính Trận. Khép hai tay lại gần để tụ Nhật Thực khi chưa có cầu.
+
 Khi dùng bàn phím, nhấn **2** hoặc **5** hai lần để tụ rồi bắn. Chiêu bắn có thể làm sáng toàn màn hình. Chọn **Cài đặt → Giảm chớp sáng và chuyển động** để làm dịu hiệu ứng.
 
 ## Tập và hiệu chỉnh
@@ -39,10 +41,10 @@ Khi dùng bàn phím, nhấn **2** hoặc **5** hai lần để tụ rồi bắn
 Nhấn **T** để xem các khớp tay và thử nhận diện. Điểm % đo độ khớp của **tư thế hiện tại** với mẫu. Cú búng còn cần tốc độ, các ấn cần giữ đủ lâu. Vòng đỏ đánh dấu ngón cần chỉnh. Trái và phải tính theo màn hình.
 
 - Chọn **Lấy mẫu** cho động tác muốn hiệu chỉnh. Búng tay 3 lần, kết ấn V1 hoặc tụ Nhật Thực 2 lần mỗi động tác. Hạ tay giữa các lần. Với V1, tách nhẹ hai cổ tay để camera thấy đủ 42 điểm.
-- V2 dùng sẵn quy tắc nhận ấn một tay. Bạn có thể thử và xem gợi ý trực tiếp mà không cần lấy mẫu. Bật **Chặn Kính Trận khi dùng camera** để tránh dựng khiên ngoài ý muốn. Phím **3** vẫn dùng được.
+- Chọn **Ấn V2 → Lấy mẫu**. Giữ một tay ở tư thế kết ấn, tách ngón cái khỏi ngón giữa. Hạ tay khỏi hình rồi lặp lại lần hai ở cùng góc. Thử cả búng tay và kết ấn trước khi lưu. Bật **Chặn Kính Trận khi dùng camera** để tránh dựng khiên ngoài ý muốn. Phím **3** vẫn dùng được.
 - Chọn **Thử nhận diện** rồi **Lưu và đóng**. Muốn trở về mặc định, chọn **Xóa mẫu này** và lưu lại.
 
-**Phím tắt** — **C** bật/tắt camera · **H** ẩn menu, vẫn giữ chuyển động tay · **J** bật/tắt khớp tay · **G** xem hướng dẫn · **F** toàn màn hình · **X** hủy chiêu đang dùng, giữ lãnh địa.
+**Phím tắt** — **C** bật/tắt camera · **H** ẩn menu, vẫn giữ chuyển động tay · **V** hiện/ẩn hình camera hoặc người trong V2 · **J** bật/tắt khớp tay · **G** xem hướng dẫn · **F** toàn màn hình · **X** hủy chiêu đang dùng, giữ lãnh địa.
 
 ## Quyền riêng tư và hiệu năng
 

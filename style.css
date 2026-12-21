@@ -180,6 +180,11 @@ input[role="switch"]:checked:before { background:#101015; transform:translateX(1
   box-shadow:inset 0 0 14vmin 2vmin #0b001aa6;
 }
 .powered .veil,.powered #aura { opacity:1 }
+/* Keep the central webcam portrait visible throughout Song Cực. */
+[data-mode=live].videoOn.twins #fx {
+  mask-image:radial-gradient(ellipse 35% 75% at 50% 46%, #0003 0%, #0004 36%, #000 94%);
+}
+[data-mode=live].videoOn.powered .veil { opacity:.65 }
 .powered .art { opacity:.86; filter:saturate(.78) contrast(1.11) }
 .powered #aura { mix-blend-mode:screen }
 .powered.flare #aura { animation:impact 1.35s reverse }
@@ -306,7 +311,7 @@ input[role="switch"]:checked:before { background:#101015; transform:translateX(1
 
 /* Two domains share a compact control strip. The camera, matte and hand
    landmarks all use the same centered cover crop. */
-#cosmos,#rim,#person,.blue .veil,.blue #aura,.blue .scene video,.blue .embers { display:none }
+#cosmos,#rim,#person,.blue .veil,.blue #aura,[data-mode=live].blue .scene video,.blue .embers { display:none }
 .blue #cosmos,.blue #rim,.blue #person { display:block }
 .blue #person {
   object-fit:cover; transform:scaleX(-1);

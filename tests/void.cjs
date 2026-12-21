@@ -8,10 +8,34 @@ const joints=[[0,0],[.17,.3],[.18,.52],[.1,.7],[-.14,.68],
  [.28,.95],[.32,1.3],[.21,1.54],[-.04,1.75],[0,1],[0,1.35],[.09,1.56],[.3,1.88],
  [-.25,.95],[-.29,1.3],[-.25,1.05],[-.25,.75],[-.5,.8],[-.58,1.15],[-.5,.9],[-.5,.6]]
 const hand=joints.map(([x,y])=>({x:.34+x*.09,y:.65-y*.16,z:0}))
+function duo(pose) {
+ const pair=[.26,.74].map(x=>hand.map(p=>({...p,x:p.x+x-.34})))
+ for (const h of pair) {
+   if(pose==='open') {
+     for (const i of [8,12,16,20]) {
+       h[i]={...h[i-3],y:h[i-3].y-.135}
+       h[i-1]={...h[i-3],y:h[i-3].y-.10}
+     }
+     h[20].x-=.025
+   }
+   if(pose==='pinch') {
+     h[12]={...h[9],y:h[9].y-.03}
+     h[4]={...h[12],x:h[12].x+.008}
+   }
+   if(pose==='release') {
+     h[4]={...h[9],x:h[9].x+.07}
+     h[12]={...h[9],y:h[9].y+.03}
+   }
+ }
+ return pair
+}
+let visible=true
+const channel=new BroadcastChannel('pose-test')
+channel.onmessage=e=>visible=e.data
 self.onmessage=({data})=>{
  if (data.init) return self.postMessage({ready:true})
  data.bitmap.close()
- self.postMessage({time:data.time,hands:[hand],seal:null})
+ self.postMessage({time:data.time,hands:typeof visible==='string'?duo(visible):visible?[hand]:[],seal:null})
 }`
 async function test(){
  const b=await chromium.launch({channel:'chrome',headless:true})
@@ -91,17 +115,57 @@ async function test(){
   await key('h')
   await key('t')
   await p.click('#samples [data-kind=void]')
-  assert.ok(await p.locator('#record').isHidden())
-  await p.click('#testPose')
+  const show=visible=>p.evaluate(visible=>{
+    window.channel ??= new BroadcastChannel('pose-test')
+    window.channel.postMessage(visible)
+  },visible)
+  await p.click('#record')
+  await p.waitForFunction(()=>document.querySelector('#readout').textContent.includes('Hạ tay'))
+  await show(false)
+  await wait(600)
+  await show(true)
+  await p.waitForFunction(()=>document.querySelector('#readout').textContent.includes('Đủ mẫu'))
+  await show(false)
+  await wait(600)
+  await show(true)
   await p.waitForFunction(()=>document.querySelector('#readout').textContent.includes('Đã nhận · Ấn V2'))
   await shot('tune')
-  await key('Escape')
+  await show(false)
+  await p.click('#applyProfile')
+  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('an-gioi-hand-profile-v1')).profile.void.length),6)
   await p.click('#settingsBtn')
   await p.click('label:has(#showPerson)')
   await key('Escape')
   await p.waitForFunction(()=>document.querySelector('#person').getContext('2d').getImageData(480,260,1,1).data[3]===0)
+  await key('1')
+  await wait(1700)
+  assert.ok(await p.locator('.scene video').isVisible())
+  await shot('twins')
+  await p.waitForSelector('body:not(.twins).powered')
+  assert.ok(await p.locator('.scene video').isVisible())
+  await show('open')
+  await p.waitForFunction(()=>document.querySelector('#castTitle').textContent.includes('Kính Trận · Huyền Giáp ×2'))
+  await wait(800)
+  await shot('dual-shield')
+  await show('pinch')
+  await wait(400)
+  await show('release')
+  await p.waitForFunction(()=>document.querySelector('#castTitle').textContent.includes('Hắc Thiểm · Xích Lôi ×2'))
+  await wait(850)
+  await shot('dual-snap')
+  await show('pinch')
+  await wait(400)
+  await show('release')
+  await p.waitForSelector('body.flare')
   await p.click('#exitBtn')
-  assert.equal(await p.evaluate(()=>{clearInterval(window.tick);return window.stream.active}),false)
+  assert.equal(await p.evaluate(()=>{ clearInterval(window.tick);return window.stream.active }),false)
+  await p.reload()
+  await key('t')
+  await p.click('#samples [data-kind=void]')
+  assert.equal(await p.locator('#record').innerText(),'Lấy lại mẫu')
+  await p.click('#erase')
+  await p.click('#applyProfile')
+
   assert.deepEqual(errors,[])
   console.log('V2 gesture, powers, V1 switching, portrait, calibration and teardown passed')
  } finally {await b.close()}

@@ -6,7 +6,7 @@ import { drawHands } from './hands.mjs'
 const storageKey = 'an-gioi-hand-profile-v1'
 const $ = selector => document.querySelector(selector)
 const instructions = {
-  void:'Dựng ngón trỏ và giữa sát nhau hoặc bắt chéo. Gập áp út và út. Giữ một tay 0,7 giây. Dùng Thử nhận diện để kiểm tra ấn V2.',
+  void:'Dựng ngón trỏ và giữa sát nhau hoặc bắt chéo. Gập áp út và út. Tách ngón cái khỏi ngón giữa. Giữ yên đến khi đủ mẫu, hạ tay khỏi hình rồi lặp lại lần hai.',
   snap:'Dùng một tay. Chạm ngón cái và giữa tới khi thấy “Búng ngay!”, rồi búng nhanh. Lặp lại 3 lần.',
   domain:'Tách nhẹ hai cổ tay, gập các ngón khác và chụm hai đầu ngón trỏ hướng lên. Giữ đến khi có báo hiệu, hạ tay rồi lặp lại. Cần thấy cả hai bộ khớp.',
   nova:'Khum hai bàn tay gần nhau như ôm bóng, giữ các ngón hơi mở. Giữ đến khi có báo hiệu, hạ tay rồi lặp lại. Chưa đẩy tay lúc lấy mẫu.'
@@ -35,10 +35,9 @@ export function createStudio({ cameraVideo, cameraReady, startCamera, finish, ge
     for (const [key,b] of Object.entries(buttons)) {
       const label=b.querySelector('small')
       b.setAttribute('aria-pressed',String(kind===key))
-      label.textContent=key==='void'?'Một tay':draft[key] ? (draft[key]===gestures.profile[key]?'Đã lưu':'Mẫu mới') : 'Mặc định'
+      label.textContent=draft[key] ? (draft[key]===gestures.profile[key]?'Đã lưu':'Mẫu mới') : 'Mặc định'
       label.classList.toggle('saved',!!draft[key])
     }
-    $('#record').hidden=kind==='void'
     $('#erase').hidden=!draft[kind] || !!capture
     $('#record').textContent=capture?'Dừng lấy mẫu': draft[kind]?'Lấy lại mẫu':'Lấy mẫu'
     $('#testPose').textContent=trial?'Thử lại':'Thử nhận diện'
@@ -50,7 +49,7 @@ export function createStudio({ cameraVideo, cameraReady, startCamera, finish, ge
   function choose(key) {
     kind=key
     capture=trial=null
-    status(key==='void'?'Chọn “Thử nhận diện” để luyện ấn V2.':draft[key]?'Có mẫu cá nhân. Bạn có thể thử hoặc lấy lại mẫu.':'Chọn “Lấy mẫu” khi đã sẵn sàng.')
+    status(draft[key]?'Có mẫu cá nhân. Bạn có thể thử hoặc lấy lại mẫu.':'Chọn “Lấy mẫu” khi đã sẵn sàng.')
     refresh()
   }
   function attach() {
@@ -141,7 +140,7 @@ export function createStudio({ cameraVideo, cameraReady, startCamera, finish, ge
     const count=capture?.records.length
     const state=capture?.update(hands,time,aspect,seal)
     const recorded=kind==='snap' && state?.count>count
-    const marks=coach.update(hands,aspect,draft,time,kind,recorded?'summon':result?.event)
+    const marks=coach.update(hands,aspect,capture && kind==='void' ? {...draft,void:null} : draft,time,kind,recorded?'summon':result?.event)
     drawHands(ctx,hands,aspect,true,marks)
     const signal=hands.length?hands.length+' tay · '+hands.length*21+' khớp':'Đang tìm tay'
     if ($('#signal').textContent!==signal) $('#signal').textContent=signal

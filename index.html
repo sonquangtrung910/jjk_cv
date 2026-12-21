@@ -83,7 +83,7 @@
     </div>
     <p>Giữ trọn bàn tay và cổ tay trong hình. Nhấn 1 hoặc 4 để đổi lãnh địa. Mỗi lãnh địa cường hóa ba chiêu.</p>
     <div id="moves"></div>
-    <div class="shortcuts"><kbd>C</kbd> Camera <kbd>T</kbd> Hiệu chỉnh <kbd>J</kbd> Khớp tay <kbd>X</kbd> Hủy chiêu <kbd>H</kbd> Ẩn / hiện <kbd>F</kbd> Toàn màn hình <kbd>1</kbd> V1 <kbd>4</kbd> V2</div>
+    <div class="shortcuts"><kbd>C</kbd> Camera <kbd>T</kbd> Hiệu chỉnh <kbd>J</kbd> Khớp tay <kbd>V</kbd> Hình người <kbd>X</kbd> Hủy chiêu <kbd>H</kbd> Ẩn / hiện <kbd>F</kbd> Toàn màn hình <kbd>1</kbd> V1 <kbd>4</kbd> V2</div>
     <p class="note">Hình ảnh được xử lý trên máy. Không ghi hình hay dùng micro. Chiêu bắn có ánh sáng toàn màn hình. Bật “Giảm chớp sáng” trong Cài đặt để làm dịu hiệu ứng.</p>
   </dialog>
   <dialog id="tune" aria-labelledby="tuneTitle">
@@ -101,7 +101,7 @@
         </div>
         <div class="previewControls">
           <span><i></i> Cái và giữa <i class="warn"></i> Cần chỉnh</span>
-          <label><input type="checkbox" id="bonesOnly" checked> Chỉ xem khớp</label>
+          <label><input type="checkbox" id="bonesOnly"> Chỉ xem khớp</label>
         </div>
         <div id="fingerTip" class="correction"></div>
         <div id="readout" role="status"></div>
@@ -138,7 +138,7 @@
       <p id="profile"></p>
     </fieldset>
     <label class="setting">Hiện người trong V2<input id="showPerson" type="checkbox" role="switch" checked></label>
-    <label class="setting">Hiện hình camera ngoài V2<input id="showVideo" type="checkbox" role="switch"></label>
+    <label class="setting">Hiện hình camera ngoài V2<input id="showVideo" type="checkbox" checked role="switch"></label>
     <label class="setting">Hiện điểm và gợi ý cử chỉ<input id="showCoach" type="checkbox" role="switch"></label>
     <label class="setting">Hiện khớp tay<input id="showHands" type="checkbox" role="switch"></label>
     <button class="pill small" id="settingsTune"><svg><use href="#i-hand"/></svg>Hiệu chỉnh tay</button>

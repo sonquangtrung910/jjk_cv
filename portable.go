@@ -35,7 +35,7 @@ func run(open func(string) error) error {
 		c := http.Client{Timeout: 600 * time.Millisecond, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 		if r, e := c.Head("http://" + addr + "/"); e == nil {
 			r.Body.Close()
-			if r.Header.Get("X-An-Gioi") == "portable-v5" {
+			if r.Header.Get("X-An-Gioi") == "portable-v6" {
 				return open("http://" + addr + "/")
 			}
 		}
@@ -55,7 +55,7 @@ func run(open func(string) error) error {
 			return
 		}
 		h := w.Header()
-		h.Set("X-An-Gioi", "portable-v5")
+		h.Set("X-An-Gioi", "portable-v6")
 		h.Set("Cache-Control", "no-store")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Permissions-Policy", "camera=(self), microphone=(), geolocation=()")

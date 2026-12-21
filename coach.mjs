@@ -106,7 +106,7 @@ export function evaluateHands(raw,aspect,profile={}) {
   const pose=b ? classifyPair(profile,a,b,aspect,pairPose(a,b,aspect)) : null
   const results={}
   for (const key of Object.keys(names)) {
-    if (key==='void') results.void=b ? {score:null, marks:new Map(), message:'Chỉ đưa một tay vào khung hình.'} : voidFeedback(a,aspect)
+    if (key==='void') results.void=b ? {score:null, marks:new Map(), message:'Chỉ đưa một tay vào khung hình.'} : voidFeedback(a,aspect,profile.void)
     else results[key]=assess(key,hands,aspect,profile,pose)
   }
   return results

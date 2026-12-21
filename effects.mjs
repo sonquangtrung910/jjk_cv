@@ -460,7 +460,7 @@ function blackFlash(c, x, y, r, t, quality, impact, boosted, colors) {
   c.restore()
 }
 
-function projectile(c, w, h, t, p, quality, firing, reduced, phase, boosted, cosmic) {
+function projectile(c, w, h, t, p, quality, firing, reduced, phase, boosted, cosmic, secondary=false) {
   const colors = cosmic ? blueLightning : lightning
   const col = cosmic ? polar : red
   const shock = cosmic ? polar : crimson
@@ -490,7 +490,7 @@ function projectile(c, w, h, t, p, quality, firing, reduced, phase, boosted, cos
     blackFlash(c, x, y, r, clock, quality, move, boosted, colors)
     c.restore()
   }
-  if (firing) {
+  if (firing && !secondary) {
     const burst = smooth(.37, .52, t) * smooth(1.38, .56, t)
     c.globalCompositeOperation = 'lighter'
     if (burst > 0) {
@@ -771,12 +771,13 @@ export class Effects {
   reset() {
     this.event = null
     this.boosted = this.blue = false
+    this.second = null
     this.point = null
     this.start = this.last = 0
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height)
   }
 
-  cast(event, point, nowMs, boosted = false, blue = false) {
+  cast(event, point, nowMs, boosted = false, blue = false, second=null) {
     if (!Object.hasOwn(durations, event)) return
     this.blue = blue
     this.boosted = boosted || blue
@@ -784,6 +785,7 @@ export class Effects {
       (event === 'beam' && this.event === 'nova')
     // Retain the position and animation phase of the orb on release.
     this.phase = launching ? max(0, nowMs - this.start) * .001 : 0
+    if (!launching) this.second=second ? {...second} : null
     if (!launching) this.point = { ...pointOrCenter(point) }
     this.event = event
     this.start = this.last = nowMs
@@ -793,11 +795,11 @@ export class Effects {
     this.render(nowMs, null, quality, reduced, true)
   }
 
-  draw(nowMs, point, quality = 1, reduced = false) {
-    this.render(nowMs, point, quality, reduced, false)
+  draw(nowMs, point, quality = 1, reduced = false, second=null) {
+    this.render(nowMs, point, quality, reduced, false, second)
   }
 
-  render(nowMs, point, quality, reduced, preview) {
+  render(nowMs, point, quality, reduced, preview, second) {
     const c = this.ctx
     const { width, height } = this.canvas
     c.clearRect(0, 0, width, height)
@@ -822,6 +824,17 @@ export class Effects {
         const f = 1 - exp(-max(0, nowMs - this.last) / (this.event === 'nova' ? 21 : 46))
         p.x = mix(p.x, pointOrCenter(point).x, f)
         p.y = mix(p.y, pointOrCenter(point).y, f)
+      }
+      if (this.second) {
+        if (second && this.event!=='fire') {
+          const f=1-exp(-max(0,nowMs-this.last)/46)
+          this.second.x=mix(this.second.x,second.x,f)
+          this.second.y=mix(this.second.y,second.y,f)
+        }
+        c.save()
+        if (this.event==='shield') barrier(c,w,h,t,this.second,q,reduced,this.boosted,this.blue)
+        else projectile(c,w,h,t,this.second,q,this.event==='fire',reduced,this.phase,this.boosted,this.blue,true)
+        c.restore()
       }
       this.last = nowMs
       switch (this.event) {

@@ -431,3 +431,60 @@ test('pose feedback identifies individual fingers and missing hands',()=>{
   assert.ok(score(pair()).nova.score>score(pair()).domain.score);
   assert.ok(score(wideNova,{nova:learn('nova',wideNova)}).nova.score>score(wideNova).nova.score);
 });
+
+test('personal V2 separates crossed and joined poses and blocks snap transitions',()=>{
+  const crossed=[hand('crossed')],joined=[hand('joined')];
+  const profile=readProfile({void:learn('void',crossed),snap:learn('snap',pinch)});
+  assert.equal(profile.void.length,6);
+  const g=new Gestures(profile);
+  assert.deepEqual(hold(g,joined,0,1000),[]);
+  assert.deepEqual(hold(g,pinch,1100,1300),[]);
+  assert.deepEqual(hold(g,joined,1350,2250),[]);
+  assert.deepEqual(hold(g,pinch,2300,2500),[]);
+  assert.deepEqual(hold(g,crossed,2550,3350),[]);
+  assert.deepEqual(hold(g,crossed,3400,4000).map(x=>x[1]),['void']);
+  g.reset();
+  hold(g,pinch,0,150);
+  assert.deepEqual(hold(g,snap,200,450),[[250,'summon']]);
+  assert.deepEqual(hold(g,crossed,500,1500),[]);
+  assert.deepEqual(readProfile({void:[1,2]}),{});
+});
+test('V2 capture refuses pinches, two hands and a changed second sample',()=>{
+  const c=new Capture('void');
+  let time=0;
+  const feed=hands=>{for(let i=0;i<20;i++) c.update(hands,time+=50,16/9)};
+  feed(pinch);feed(seal);assert.equal(c.records.length,0);
+  feed([hand('joined')]);feed([]);feed([hand('crossed')]);
+  assert.equal(c.records.length,1);
+  feed([]);feed([hand('joined')]);assert.ok(c.result);
+});
+
+test('wide open palms hold two barriers, respecting focus and nearby nova',()=>{
+  const g=new Gestures();
+  hold(g,spread,0,550);
+  const shield=g.update(spread.toReversed(),600);
+  assert.equal(shield.event,'shield');
+  assert.ok(shield.points[0].x<shield.points[1].x);
+  assert.deepEqual(hold(g,spread,650,1700),[]);
+  assert.deepEqual(hold(new Gestures({},true),spread,0,1000),[]);
+  assert.deepEqual(hold(new Gestures(),pair(),0,900),[[500,'nova']]);
+});
+test('double snap requires two releases and fires both despite detector reordering',()=>{
+  const both=pose=>pair({pose,span:.48});
+  const g=new Gestures({snap:learn('snap',pinch),void:learn('void',[hand('joined')])});
+  hold(g,both('pinch'),0,150);
+  const partial=[both('snap')[0],both('pinch')[1]];
+  assert.deepEqual(hold(g,partial,200,300),[]);
+  g.update(both('snap'),350);
+  const result=g.update(both('snap').toReversed(),400);
+  assert.equal(result.event,'summon');
+  assert.equal(result.points.length,2);
+  assert.deepEqual(hold(g,both('pinch'),900,1050),[]);
+  assert.deepEqual(hold(g,snap,1100,1400),[]);
+  hold(g,both('pinch'),1500,1700);
+  assert.deepEqual(hold(g,both('snap'),1750,2000),[[1800,'fire']]);
+  g.reset();
+  hold(g,both('pinch'),0,150);
+  assert.deepEqual(hold(g,partial,200,600),[]);
+  assert.deepEqual(hold(g,both('snap'),650,900),[]);
+});

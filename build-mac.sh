@@ -14,8 +14,8 @@ cat > "$bundle/Info.plist" <<'PLIST'
   <key>CFBundleName</key><string>Ấn Giới</string>
   <key>CFBundleDisplayName</key><string>Ấn Giới</string>
   <key>CFBundleIdentifier</key><string>io.github.sonquangtrung910.angioi</string>
-  <key>CFBundleVersion</key><string>5</string>
-  <key>CFBundleShortVersionString</key><string>5.0</string>
+  <key>CFBundleVersion</key><string>6</string>
+  <key>CFBundleShortVersionString</key><string>6.0</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>LSUIElement</key><true/>
   <key>CFBundleIconFile</key><string>AppIcon</string>
